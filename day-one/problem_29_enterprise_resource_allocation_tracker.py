@@ -11,9 +11,7 @@ organization = {
         "E102": {
             "name": "Neha",
             "skills": ["Java", "SQL"],
-            "projects": {
-                "P1": {"hours": 80, "rating": 4.1}
-            }
+            "projects": {"P1": {"hours": 80, "rating": 4.1}}
         },
         "E103": {
             "name": "Rahul",
@@ -23,9 +21,7 @@ organization = {
         "E104": {
             "name": "Priya",
             "skills": ["Python", "SQL", "Java"],
-            "projects": {
-                "P1": {"hours": 40, "rating": 4.3}
-            }
+            "projects": {"P1": {"hours": 40, "rating": 4.3}}
         }
     },
     "projects": {
@@ -35,25 +31,24 @@ organization = {
 }
 
 
-def add_or_update_employee():
+def add_employee():
     employee_id = input("Enter employee ID: ")
     employee_name = input("Enter employee name: ")
-
     employees = organization.get("employees", {})
 
-    if employee_id in employees:
-        employees[employee_id]["name"] = employee_name
-        print("Employee name updated.")
-    else:
+    if employee_id not in employees:
         employees[employee_id] = {
             "name": employee_name,
             "skills": [],
             "projects": {}
         }
-        print("Employee added successfully.")
+        print("Employee added.")
+    else:
+        employees[employee_id]["name"] = employee_name
+        print("Employee updated.")
 
     while True:
-        skill = input("Enter a skill, or press Enter to finish: ")
+        skill = input("Enter skill or press Enter to stop: ")
 
         if skill == "":
             break
@@ -62,7 +57,7 @@ def add_or_update_employee():
             employees[employee_id]["skills"].append(skill)
             print("Skill added.")
         else:
-            print("This skill is already present.")
+            print("Skill already exists.")
 
 
 def assign_project():
@@ -72,45 +67,40 @@ def assign_project():
     employees = organization.get("employees", {})
     projects = organization.get("projects", {})
 
-    if employee_id not in employees:
-        print("Invalid employee ID.")
-        return
-
-    if project_id not in projects:
-        print("Invalid project ID.")
+    if employee_id not in employees or project_id not in projects:
+        print("Invalid employee ID or project ID.")
         return
 
     try:
-        hours = float(input("Enter hours worked: "))
-        rating = float(input("Enter performance rating from 1 to 5: "))
+        hours = float(input("Enter hours: "))
+        rating = float(input("Enter rating from 1 to 5: "))
 
-        if hours <= 0:
-            print("Hours must be greater than zero.")
-        elif rating < 1 or rating > 5:
-            print("Rating must be between 1 and 5.")
+        if hours <= 0 or rating < 1 or rating > 5:
+            print("Enter valid hours and rating.")
         else:
             employees[employee_id]["projects"][project_id] = {
                 "hours": hours,
                 "rating": rating
             }
-            print("Project assigned or updated successfully.")
+            print("Project assigned or updated.")
+
     except ValueError:
-        print("Please enter valid numbers for hours and rating.")
+        print("Please enter numbers only.")
 
 
-def calculate_performance_score(employee_id):
+def calculate_score(employee_id):
     employees = organization.get("employees", {})
+    employee = employees.get(employee_id)
 
-    if employee_id not in employees:
+    if employee is None:
         return None
 
-    employee_projects = employees[employee_id].get("projects", {})
     total_hours = 0
     total_score = 0
 
-    for project_id, project_details in employee_projects.items():
-        hours = project_details.get("hours", 0)
-        rating = project_details.get("rating", 0)
+    for project_id, details in employee.get("projects", {}).items():
+        hours = details.get("hours", 0)
+        rating = details.get("rating", 0)
 
         total_hours = total_hours + hours
         total_score = total_score + (hours * rating)
@@ -118,109 +108,103 @@ def calculate_performance_score(employee_id):
     if total_hours == 0:
         return None
 
-    performance_score = total_score / total_hours
-    return performance_score
+    return total_score / total_hours
 
 
-def show_employee_score():
+def show_score():
     employee_id = input("Enter employee ID: ")
     employees = organization.get("employees", {})
 
     if employee_id not in employees:
-        print("Invalid employee ID.")
+        print("Employee not found.")
     else:
-        score = calculate_performance_score(employee_id)
+        score = calculate_score(employee_id)
 
         if score is None:
-            print("This employee is not working on any project.")
+            print("Employee has no project.")
         else:
-            print("Performance score:", round(score, 2))
+            print("Performance Score:", round(score, 2))
 
 
 def find_top_performer():
     employees = organization.get("employees", {})
-    employee_scores = {
-        employee_id: calculate_performance_score(employee_id)
+
+    scores = {
+        employee_id: calculate_score(employee_id)
         for employee_id in employees
     }
 
-    top_employee_id = None
+    top_id = None
     highest_score = -1
 
-    for employee_id, score in employee_scores.items():
+    for employee_id, score in scores.items():
         if score is not None and score > highest_score:
             highest_score = score
-            top_employee_id = employee_id
+            top_id = employee_id
 
-    if top_employee_id is None:
-        print("There are no employees with project work.")
+    if top_id is None:
+        print("No employee has a project.")
     else:
-        employee_name = employees[top_employee_id].get("name", "Unknown")
-        print("Top Performer:", top_employee_id)
-        print("Name:", employee_name)
+        print("Top Performer:", top_id)
+        print("Name:", employees[top_id].get("name"))
         print("Score:", round(highest_score, 2))
 
 
-def search_employees_by_skills():
-    required_skills = []
-    number_of_skills = input("How many skills do you want to search for? ")
-
+def search_by_skills():
     try:
-        number_of_skills = int(number_of_skills)
+        number = int(input("How many skills do you want to search? "))
 
-        if number_of_skills <= 0:
-            print("Enter at least one skill.")
+        if number <= 0:
+            print("Enter a valid number.")
             return
 
-        for number in range(number_of_skills):
-            skill = input("Enter required skill: ")
+        required_skills = []
+
+        for i in range(number):
+            skill = input("Enter skill: ")
 
             if skill not in required_skills:
                 required_skills.append(skill)
 
         employees = organization.get("employees", {})
-        found_employee = False
+        found = False
 
-        for employee_id, employee_details in employees.items():
-            employee_skills = employee_details.get("skills", [])
-            employee_projects = employee_details.get("projects", {})
-
+        for employee_id, employee in employees.items():
+            skills = employee.get("skills", [])
+            projects = employee.get("projects", {})
             has_all_skills = True
 
             for skill in required_skills:
-                if skill not in employee_skills:
+                if skill not in skills:
                     has_all_skills = False
 
-            if has_all_skills and len(employee_projects) > 0:
-                print(employee_id, employee_details.get("name", "Unknown"))
-                found_employee = True
+            if has_all_skills and len(projects) > 0:
+                print(employee_id, employee.get("name"))
+                found = True
 
-        if found_employee == False:
-            print("No employees found with all these skills and an active project.")
+        if found == False:
+            print("No matching employees found.")
 
     except ValueError:
-        print("Please enter a valid whole number.")
+        print("Please enter a valid number.")
 
 
-def show_project_report():
-    projects = organization.get("projects", {})
+def project_report():
     employees = organization.get("employees", {})
+    projects = organization.get("projects", {})
 
-    for project_id, project_details in projects.items():
+    for project_id, project in projects.items():
         total_hours = 0
         total_rating = 0
         employee_count = 0
 
-        for employee_id, employee_details in employees.items():
-            employee_projects = employee_details.get("projects", {})
+        for employee in employees.values():
+            employee_projects = employee.get("projects", {})
 
             if project_id in employee_projects:
-                project_work = employee_projects[project_id]
-                hours = project_work.get("hours", 0)
-                rating = project_work.get("rating", 0)
-
-                total_hours = total_hours + hours
-                total_rating = total_rating + rating
+                details = employee_projects[project_id]
+                total_hours = total_hours + details.get("hours", 0)
+                total_rating = total_rating + details.get("rating", 0)
                 employee_count = employee_count + 1
 
         if employee_count > 0:
@@ -228,41 +212,37 @@ def show_project_report():
         else:
             average_rating = 0
 
-        project_name = project_details.get("name", "Unknown")
-
-        print("\nProject ID:", project_id)
-        print("Project Name:", project_name)
+        print("\nProject:", project.get("name"))
         print("Total Hours:", total_hours)
-        print("Number of Employees:", employee_count)
+        print("Employees:", employee_count)
         print("Average Rating:", round(average_rating, 2))
 
 
 while True:
-    print("\nENTERPRISE RESOURCE ALLOCATION AND PERFORMANCE TRACKER")
-    print("1. Add or Update Employee")
-    print("2. Assign Project to Employee")
-    print("3. Calculate Employee Performance Score")
+    print("\n1. Add or Update Employee")
+    print("2. Assign Project")
+    print("3. Calculate Performance Score")
     print("4. Find Top Performer")
     print("5. Search Employees by Skills")
-    print("6. Show Project Utilization Report")
+    print("6. Project Utilization Report")
     print("7. Exit")
 
     choice = input("Enter your choice: ")
 
     if choice == "1":
-        add_or_update_employee()
+        add_employee()
     elif choice == "2":
         assign_project()
     elif choice == "3":
-        show_employee_score()
+        show_score()
     elif choice == "4":
         find_top_performer()
     elif choice == "5":
-        search_employees_by_skills()
+        search_by_skills()
     elif choice == "6":
-        show_project_report()
+        project_report()
     elif choice == "7":
         print("Program ended.")
         break
     else:
-        print("Invalid choice. Please select a number from 1 to 7.")
+        print("Invalid choice.")
