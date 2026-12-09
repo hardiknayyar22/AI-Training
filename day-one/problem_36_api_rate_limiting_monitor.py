@@ -9,74 +9,54 @@ time_window = 60
 
 monitoring_report = {}
 
-for user_id, request_times in api_usage.items():
-    valid_timestamps = []
-    invalid_timestamp_found = False
+for user_id, timestamps in api_usage.items():
 
-    for timestamp in request_times:
-        if isinstance(timestamp, (int, float)) and timestamp >= 0:
-            valid_timestamps.append(timestamp)
-        else:
-            invalid_timestamp_found = True
+    timestamps.sort()
 
-    valid_timestamps.sort()
-    total_requests = len(valid_timestamps)
+    total_requests = len(timestamps)
     blocked = False
     first_violation_window = None
 
-    first_position = 0
-
-    while first_position < len(valid_timestamps):
-        second_position = first_position
+    for i in range(len(timestamps)):
         requests_in_window = 0
 
-        while second_position < len(valid_timestamps):
-            time_difference = valid_timestamps[second_position] - valid_timestamps[first_position]
+        for j in range(i, len(timestamps)):
+            time_difference = timestamps[j] - timestamps[i]
 
             if time_difference <= time_window:
                 requests_in_window = requests_in_window + 1
-                second_position = second_position + 1
             else:
                 break
 
         if requests_in_window > rate_limit:
             blocked = True
             first_violation_window = {
-                "start": valid_timestamps[first_position],
-                "end": valid_timestamps[first_position + rate_limit]
+                "start": timestamps[i],
+                "end": timestamps[i + rate_limit]
             }
             break
-
-        first_position = first_position + 1
 
     monitoring_report[user_id] = {
         "total_requests": total_requests,
         "blocked": blocked,
-        "first_violation_window": first_violation_window,
-        "invalid_timestamp_found": invalid_timestamp_found
+        "first_violation_window": first_violation_window
     }
 
 
 print("API RATE LIMITING MONITOR")
-print("Maximum requests in 60 seconds:", rate_limit)
+print("Maximum requests allowed:", rate_limit)
+print("Time window:", time_window, "seconds")
 
-for user_id, user_report in monitoring_report.items():
+for user_id, details in monitoring_report.items():
     print("\nUser:", user_id)
-    print("Total Requests:", user_report["total_requests"])
-    print("Blocked:", user_report["blocked"])
-
-    if user_report["first_violation_window"] is None:
-        print("First Violation Window: None")
-    else:
-        print("First Violation Window:", user_report["first_violation_window"])
-
-    if user_report["invalid_timestamp_found"]:
-        print("Warning: Invalid timestamps were ignored.")
+    print("Total Requests:", details["total_requests"])
+    print("Blocked:", details["blocked"])
+    print("First Violation Window:", details["first_violation_window"])
 
 print("\nMONITORING SUMMARY")
 
-for user_id, user_report in monitoring_report.items():
-    if user_report["blocked"]:
+for user_id, details in monitoring_report.items():
+    if details["blocked"]:
         print(user_id, "has violated the rate limit.")
     else:
         print(user_id, "has not violated the rate limit.")
