@@ -1,6 +1,13 @@
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field
 
+class DepartmentBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    department_id: int
+    department_name: str
+    description: Optional[str]
+    status: str
+
 class EmployeeCreate(BaseModel):
     employee_name: str = Field(min_length=2, max_length=150)
     salary: float = Field(gt=0)
@@ -23,6 +30,7 @@ class EmployeeResponse(BaseModel):
     city: str
     department_id: int
     status: str
+    department: Optional[DepartmentBrief] = None
 
 class DepartmentCreate(BaseModel):
     department_name: str = Field(min_length=2, max_length=100)
