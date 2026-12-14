@@ -1,6 +1,13 @@
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field
 
+class CategoryBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    category_id: int
+    category_name: str
+    description: Optional[str]
+    status: str
+
 class ProductCreate(BaseModel):
     product_name: str = Field(min_length=2, max_length=150)
     price: float = Field(gt=0)
@@ -26,6 +33,7 @@ class ProductResponse(BaseModel):
     brand: str
     category_id: int
     status: str
+    category: Optional[CategoryBrief] = None
 
 class CategoryCreate(BaseModel):
     category_name: str = Field(min_length=2, max_length=100)
