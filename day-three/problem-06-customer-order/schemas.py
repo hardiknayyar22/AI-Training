@@ -1,6 +1,13 @@
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field
 
+class CustomerBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    customer_id: int
+    customer_name: str
+    description: Optional[str]
+    status: str
+
 class OrderCreate(BaseModel):
     order_reference: str = Field(min_length=2, max_length=150)
     order_amount: float = Field(gt=0)
@@ -23,6 +30,7 @@ class OrderResponse(BaseModel):
     payment_method: str
     customer_id: int
     status: str
+    customer: Optional[CustomerBrief] = None
 
 class CustomerCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=100)
